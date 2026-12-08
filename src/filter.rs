@@ -25,7 +25,10 @@ pub fn filter_identities_by_status(identities: Vec<Value>, status: &str) -> Vec<
     filtered_identities
 }
 
-pub fn filter_identities_by_lastmodified(identities: Vec<Value>, inactive_days: i64) -> Vec<Value> {
+pub fn filter_identities_by_lastmodified_older_than(
+    identities: Vec<Value>,
+    inactive_days: i64,
+) -> Vec<Value> {
     info!(
         "Filtering {} identities by lastModificationDateUtc older than {} days ...",
         identities.len(),
@@ -45,6 +48,8 @@ pub fn filter_identities_by_lastmodified(identities: Vec<Value>, inactive_days: 
             let lastmodifier_datetime =
                 DateTime::parse_from_rfc3339(lastmodified).unwrap().to_utc();
             let timediff = now - lastmodifier_datetime;
+            dbg!(&timediff);
+            dbg!(TimeDelta::days(inactive_days));
             timediff > TimeDelta::days(inactive_days)
         })
         .cloned()
@@ -72,4 +77,73 @@ pub async fn dump_identities(identities: &Vec<Value>) -> anyhow::Result<()> {
         .await?;
     info!("Dump complete");
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::*;
+    use chrono::DateTime;
+    use serde_json::json;
+
+    #[tokio::test]
+    async fn filter_identities_by_status_runs_with_empty_array() {
+        let identities = Vec::new();
+        filter_identities_by_status(identities, "Inactive");
+    }
+    #[tokio::test]
+    async fn filter_identities_by_status_filters_different_status_out() {
+        let identities = vec![json!({
+            "status": "Active"
+        })];
+        let result = filter_identities_by_status(identities, "Inactive");
+        assert!(result.is_empty());
+    }
+    #[tokio::test]
+    async fn filter_identities_by_status_keeps_correct_filter() {
+        let identities = vec![json!({
+            "status": "Inactive"
+        })];
+        let result = filter_identities_by_status(identities, "Inactive");
+        assert!(!result.is_empty());
+    }
+
+    #[tokio::test]
+    async fn filter_identities_by_lastmodified_runs_with_empty_array() {
+        let identities = Vec::new();
+        filter_identities_by_lastmodified_older_than(identities, 180);
+    }
+
+    #[tokio::test]
+    async fn filter_identities_by_lastmodified_older_than_0_finds_now() {
+        let now = chrono::Utc::now();
+        let identities = vec![json!({
+            "lastModificationDateUtc": now
+        })];
+        let result = filter_identities_by_lastmodified_older_than(identities, 0);
+        assert!(!result.is_empty());
+    }
+
+    #[tokio::test]
+    async fn filter_identities_by_lastmodified_finds_entry_older_than_1_day() {
+        let now = chrono::Utc::now();
+
+        let yesterday =
+            DateTime::from_timestamp(now.timestamp() - 86401, now.timestamp_subsec_nanos());
+
+        let identities = vec![json!({
+            "lastModificationDateUtc": yesterday
+        })];
+        let result = filter_identities_by_lastmodified_older_than(identities, 1);
+        dbg!(&result);
+        assert!(!result.is_empty());
+    }
+    #[tokio::test]
+    async fn filter_identities_by_lastmodified_older_than_works_1_day_offset_ignores_now() {
+        let now = chrono::Utc::now();
+        let identities = vec![json!({
+            "lastModificationDateUtc": now
+        })];
+        let result = filter_identities_by_lastmodified_older_than(identities, 1);
+        assert!(result.is_empty());
+    }
 }

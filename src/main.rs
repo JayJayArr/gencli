@@ -1,7 +1,7 @@
 use crate::endpoint::{delete_identities, delete_pictures, get_all_identities, get_bearer_token};
 use crate::error::ApplicationError;
 use crate::filter::{
-    dump_identities, filter_identities_by_lastmodified, filter_identities_by_status,
+    dump_identities, filter_identities_by_lastmodified_older_than, filter_identities_by_status,
 };
 use crate::key::KeyFile;
 use crate::telemetry::init_tracing;
@@ -92,7 +92,7 @@ async fn main() -> Result<(), ApplicationError> {
             //TODO: make this configurable via flags
             identities_response = filter_identities_by_status(identities_response, "Inactive");
             identities_response =
-                filter_identities_by_lastmodified(identities_response, inactive_days);
+                filter_identities_by_lastmodified_older_than(identities_response, inactive_days);
 
             info!(
                 "Found a total of {} inactive identities.",
@@ -137,7 +137,7 @@ async fn main() -> Result<(), ApplicationError> {
             //TODO: make this configurable via flags
             identities_response = filter_identities_by_status(identities_response, "Inactive");
             identities_response =
-                filter_identities_by_lastmodified(identities_response, inactive_days);
+                filter_identities_by_lastmodified_older_than(identities_response, inactive_days);
 
             info!(
                 "Found a total of {} inactive identities.",
