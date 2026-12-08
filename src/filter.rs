@@ -6,7 +6,10 @@ use tokio::io::AsyncWriteExt;
 use tracing::info;
 
 pub fn filter_identities_by_status(identities: Vec<Value>) -> Vec<Value> {
-    info!("Filtering {} identities by Status...", identities.len());
+    info!(
+        "Filtering {} identities by Status(Inactive)...",
+        identities.len()
+    );
     let filtered_identities: Vec<Value> = identities
         .par_iter()
         .filter(|identity| identity.get("status").unwrap_or_default().eq("Inactive"))
@@ -14,7 +17,7 @@ pub fn filter_identities_by_status(identities: Vec<Value>) -> Vec<Value> {
         .collect();
 
     info!(
-        "{} identities remaining after filtering by Status.",
+        "{} inactive identities remaining after filtering by Status.",
         filtered_identities.len()
     );
     filtered_identities
@@ -22,8 +25,9 @@ pub fn filter_identities_by_status(identities: Vec<Value>) -> Vec<Value> {
 
 pub fn filter_identities_by_lastmodified(identities: Vec<Value>, inactive_days: i64) -> Vec<Value> {
     info!(
-        "Filtering {} identities by lastModificationDateUtc...",
-        identities.len()
+        "Filtering {} identities by lastModificationDateUtc older than {} days ...",
+        identities.len(),
+        inactive_days
     );
 
     let now = chrono::Utc::now();
@@ -45,8 +49,9 @@ pub fn filter_identities_by_lastmodified(identities: Vec<Value>, inactive_days: 
         .collect();
 
     info!(
-        "{} identities remaining after filtering by lastModificationDateUtc.",
-        identities.len()
+        "{} identities remaining last modified more than {} days ago",
+        identities.len(),
+        inactive_days
     );
     identities
 }
