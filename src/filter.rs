@@ -5,20 +5,22 @@ use tokio::fs::File;
 use tokio::io::AsyncWriteExt;
 use tracing::info;
 
-pub fn filter_identities_by_status(identities: Vec<Value>) -> Vec<Value> {
+pub fn filter_identities_by_status(identities: Vec<Value>, status: &str) -> Vec<Value> {
     info!(
-        "Filtering {} identities by Status(Inactive)...",
-        identities.len()
+        "Filtering {} identities by Status: {} ...",
+        identities.len(),
+        status
     );
     let filtered_identities: Vec<Value> = identities
         .par_iter()
-        .filter(|identity| identity.get("status").unwrap_or_default().eq("Inactive"))
+        .filter(|identity| identity.get("status").unwrap_or_default().eq(status))
         .cloned()
         .collect();
 
     info!(
-        "{} inactive identities remaining after filtering by Status.",
-        filtered_identities.len()
+        "{} identities remaining after filtering by Status: {}",
+        filtered_identities.len(),
+        status
     );
     filtered_identities
 }

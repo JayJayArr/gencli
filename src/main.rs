@@ -90,7 +90,7 @@ async fn main() -> Result<(), ApplicationError> {
 
             //Apply filters
             //TODO: make this configurable via flags
-            identities_response = filter_identities_by_status(identities_response);
+            identities_response = filter_identities_by_status(identities_response, "Inactive");
             identities_response =
                 filter_identities_by_lastmodified(identities_response, inactive_days);
 
@@ -135,7 +135,7 @@ async fn main() -> Result<(), ApplicationError> {
 
             //Apply filters
             //TODO: make this configurable via flags
-            identities_response = filter_identities_by_status(identities_response);
+            identities_response = filter_identities_by_status(identities_response, "Inactive");
             identities_response =
                 filter_identities_by_lastmodified(identities_response, inactive_days);
 
